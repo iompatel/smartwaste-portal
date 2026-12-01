@@ -35,6 +35,7 @@
 - [Deployment](#-deployment)
 - [Security](#-security)
 - [Limitations](#-limitations)
+- [License](#-license)
 
 <div align="center">
   <img src="./assets/divider.svg" alt="" width="100%">
@@ -291,6 +292,12 @@ Deploy both services from the same repository, then set each `*_FRONTEND_URL` so
 - **GPS is self-reported.** Worker location comes from the device; treat it as operational signal, not proof.
 - **Firebase dependency.** Citizen auth requires a configured Firebase project; the portal will not authenticate without it.
 - **MongoDB single cluster.** The optional auxiliary store isolates the high-write location stream, but the core data still depends on one cluster.
+
+## 📄 License
+
+MIT — see [LICENSE](./LICENSE).
+
+Covers this repository's source. Firebase, MongoDB, Photon and Render remain under their own terms, and deployed data is not part of the grant.
 
 <br>
 
