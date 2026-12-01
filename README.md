@@ -1,303 +1,300 @@
-# Smart Waste Management System (Web Portal)
+<div align="center">
+  <img src="./assets/hero.svg" alt="SmartWaste — waste management portal with tickets, workers, GPS and admin operations" width="100%">
+</div>
 
-This project is a complete **web portal** implementation with:
-- One shared Angular application deployed in fixed citizen, worker, and admin modes (`frontend/`)
-- Node.js + Express + MongoDB backend (`backend/`)
+<p align="center">
+  <img alt="Angular" src="https://img.shields.io/badge/Angular-22-DD0031?style=for-the-badge&logo=angular&logoColor=white">
+  <img alt="Express" src="https://img.shields.io/badge/Express-5-000000?style=for-the-badge&logo=express&logoColor=white">
+  <img alt="MongoDB" src="https://img.shields.io/badge/MongoDB-Mongoose-47A248?style=for-the-badge&logo=mongodb&logoColor=white">
+  <img alt="Firebase" src="https://img.shields.io/badge/Firebase-Auth-FFCA28?style=for-the-badge&logo=firebase&logoColor=black">
+</p>
 
-## Current Portal Features
+<p align="center">
+  <sub>Angular 22 · Tailwind v4 · Express 5 · Mongoose · Leaflet · Firebase Auth · PDFKit</sub>
+</p>
 
-- Public user portal, separately deployed Worker Console, and private Admin Console
-- Firebase email-password + Google login bridge for public user accounts
-- Conditional forgot-password recovery and signed-in password-change links through Firebase
-- Role-based dashboards (Admin, Worker, User)
-- Named routes with route guards
-- Admin panel for user, worker, ticket, notification, and hire-request operations
-- Separate Users and Workers sections with account creation, detail views, updates, and deletion
-- Downloadable user and worker PDF registers with a Smart Waste Corporation seal and work totals
-- Filterable account activity for sign-in, sign-out, worker duty changes, and ticket lifecycle events
-- Admin Google Maps fleet view with location uploads and refresh every three seconds
-- Ticket CRUD module with assignment and status changes
-- Tracked ticket lifecycle (`pending → assigned → accepted → in progress → completed`)
-- Online worker heartbeat, hybrid auto/admin dispatch, and SLA-overdue indicators
-- In-app completion OTP with required after-photo proof
-- Ticket-scoped user/worker/admin chat and in-app notifications
-- Privacy-scoped citizen live route tracking every three seconds, with requester-only worker contact details
-- Address suggestions powered by Photon/OpenStreetMap, plus a one-time nearby-worker alert at 500 metres
-- Post-completion worker ratings, reviews, filters, and repeat requests
-- Profile management
-- Settings page (theme, logout, notifications)
-- Camera / Gallery upload support with automatic resizing for large phone photos
-- Location integration + Google Maps preview / tracking
-- Browser notifications integration
-- Environmental operations design system (forest/teal/lime) across auth, shell, dashboard, admin, and ticket flows
+<p align="center">
+  <b>From a citizen's photo of an overflowing bin to a completed, verified pickup.</b><br>
+  <sub>A three-sided waste operations portal: citizens report, workers collect, admins dispatch — with live GPS, OTP-verified completion and photo proof at every step.</sub>
+</p>
 
-## Tech Stack
+<div align="center">
+  <img src="./assets/divider.svg" alt="" width="100%">
+</div>
 
-- Frontend: Angular 22 (standalone components, Tailwind CSS v4)
-- Backend: Node.js, Express 5, MongoDB, Mongoose
-- Public auth: Firebase/backend JWT bridge
-- Admin auth: short-lived HttpOnly cookie, DB-backed session, and CSRF protection
-- Database: MongoDB at `MONGO_URI`, with one optional startup-selected auxiliary store:
-  Cloudflare D1 or `WORKER_LOCATION_MONGO_URI`
+## 📖 Contents
 
-## Firebase Setup
+- [The three portals](#-the-three-portals)
+- [Feature tour](#-feature-tour)
+- [Ticket lifecycle](#-ticket-lifecycle)
+- [Architecture](#-architecture)
+- [Quick start](#-quick-start)
+- [Configuration](#-configuration)
+- [API reference](#-api-reference)
+- [Data model](#-data-model)
+- [Deployment](#-deployment)
+- [Security](#-security)
+- [Limitations](#-limitations)
 
-1. Enable **Email/Password**:
-   - Firebase Console -> Authentication -> Sign-in method -> Email/Password -> Enable
-   - Add every citizen portal hostname under Authentication -> Settings -> Authorized domains
-   - Configure the Password reset email template and sender shown to citizens
-2. Add Firebase app config in:
-   - `frontend/src/environments/environment.ts`
-   - `frontend/src/environments/environment.prod.ts`
-3. Provide Firebase Admin credentials through one of the variables documented in
-   `backend/.env.example`.
-4. Copy backend env:
-   - `cp backend/.env.example backend/.env`
-5. Confirm env values:
-   - `MONGO_URI`
-   - `JWT_SECRET`
-   - `PUBLIC_FRONTEND_URL`
-   - `ADMIN_FRONTEND_URL`
+<div align="center">
+  <img src="./assets/divider.svg" alt="" width="100%">
+</div>
 
-## MongoDB Setup
+## 👥 The three portals
 
-Use any local MongoDB instance. Example options:
+One Angular application, deployed in three fixed modes:
 
-### Option 1: Homebrew service
+| Portal | Who | What they do |
+|:--|:--|:--|
+| **Citizen** | Residents | Report waste, attach photos, track the collector live, rate the result |
+| **Worker console** | Field staff | Accept assignments, go on duty, share location, complete with OTP + after-photo |
+| **Admin console** | Operators | Manage users, workers, tickets, hires, notifications, reports and the fleet map |
 
-```bash
-brew services start mongodb-community
+`SERVICE_MODE` on the backend decides which portal a deployment serves, so the same codebase can host three separate origins.
+
+<div align="center">
+  <img src="./assets/divider.svg" alt="" width="100%">
+</div>
+
+## ✨ Feature tour
+
+<table>
+  <tr>
+    <td valign="top" width="33%">
+
+**Citizen**
+- Firebase email/password + Google sign-in
+- Photo upload with automatic resizing
+- Address suggestions via Photon / OpenStreetMap
+- Live worker route, privacy-scoped
+- One-time nearby-worker alert at 500 m
+- Ratings, reviews and repeat requests
+
+    </td>
+    <td valign="top" width="33%">
+
+**Worker**
+- Duty toggle and online heartbeat
+- Hybrid auto / manual dispatch
+- SLA-overdue indicators
+- Completion OTP
+- Mandatory after-photo proof
+- Ticket-scoped chat
+
+    </td>
+    <td valign="top" width="33%">
+
+**Admin**
+- Users and workers CRUD
+- Fleet map refreshed every 3 s
+- Ticket assignment and status control
+- Hire-request approvals
+- Notification broadcast desk
+- Filterable activity trail and PDF registers
+
+    </td>
+  </tr>
+</table>
+
+<div align="center">
+  <img src="./assets/divider.svg" alt="" width="100%">
+</div>
+
+## 🔄 Ticket lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> pending
+    pending --> assigned: admin dispatch / auto-match
+    assigned --> accepted: worker accepts
+    accepted --> in_progress: worker starts route
+    in_progress --> completed: OTP + after photo
+    completed --> [*]
+    pending --> overdue: SLA breach
+    assigned --> overdue: SLA breach
+    accepted --> overdue: SLA breach
+    overdue --> assigned: reassigned
 ```
 
-### Option 2: Local `mongod`
+Completion is deliberately two-factor: the citizen's OTP plus the worker's after-photo. A ticket cannot close on a tap alone.
 
-```bash
-mongod --dbpath ~/data/db
+<div align="center">
+  <img src="./assets/divider.svg" alt="" width="100%">
+</div>
+
+## 🏗️ Architecture
+
+```mermaid
+flowchart TD
+    C[Citizen portal] --> API[Express 5 API]
+    W[Worker console] --> API
+    A[Admin console] --> API
+    API --> M[(MongoDB)]
+    API --> AUX[(Optional D1 or<br/>location Mongo)]
+    API --> FB[Firebase Admin]
+    API --> PDF[PDFKit registers]
+    API --> GEO[Photon / OSM geocoding]
+    AUX --> MAP[Leaflet fleet map]
 ```
 
-Default backend URI:
+| Layer | Technology |
+|:--|:--|
+| Frontend | Angular 22, standalone components, Tailwind CSS v4, Leaflet |
+| Backend | Node.js, Express 5, Mongoose 8 |
+| Public auth | Firebase email/password + Google, bridged to a backend JWT |
+| Admin auth | Short-lived HttpOnly cookie, DB-backed session, CSRF protection |
+| Databases | `MONGO_URI` plus one optional auxiliary store (`WORKER_LOCATION_MONGO_URI` or Cloudflare D1) |
+| Documents | PDFKit registers with corporation seal |
 
-```bash
-MONGO_URI=mongodb://127.0.0.1:27017/smart_waste_portal
-```
+<div align="center">
+  <img src="./assets/divider.svg" alt="" width="100%">
+</div>
 
-### Optional auxiliary database for live GPS and chat
+## 🚀 Quick start
 
-The main database keeps users, tickets, messages, notifications, reviews, and hire requests.
-Live worker GPS pings can use a separate MongoDB database because they are independent,
-high-write, short-lived records:
+### Prerequisites
 
-```bash
-MONGO_URI=mongodb+srv://USER:PASSWORD@PRIMARY/smart_waste_portal
-WORKER_LOCATION_MONGO_URI=mongodb+srv://USER:PASSWORD@LOCATIONS/smart_waste_locations
-```
+- Node.js 20+
+- MongoDB (local service, `mongod`, or Atlas)
+- A Firebase project with **Email/Password** enabled
 
-Cloudflare D1 is authoritative when all three `CF_*` variables are configured; otherwise
-`WORKER_LOCATION_MONGO_URI` is authoritative when set. The backend refuses to start if the configured
-store is unavailable, rather than silently writing to another database. When neither is configured,
-the primary MongoDB is used. `/api/ready` reports the selected store and returns 503 when it is
-unavailable.
-
-MongoDB Atlas Free clusters (formerly M0) can host this setup. Atlas currently limits each Free
-cluster to 0.5 GB including indexes and 100 operations/second, with one Free cluster per Atlas
-project. Multiple logical databases on one cluster share those limits and do not create extra
-capacity. A second Atlas project can host the location cluster, subject to Atlas account and
-organization policies. Keep both clusters in the same region as Render to avoid added latency.
-See the official [Atlas Free cluster limits](https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/).
-
-This split gives the location workload a separate free quota; it does not make every request faster.
-Free tiers are suitable for demos and low traffic, not a production SLA. Configure
-`FIREBASE_STORAGE_BUCKET` to move ticket/profile images out of MongoDB; the backend creates download
-tokens and removes owned files when records are replaced or deleted.
-
-Do not split tickets, users, and assignments across databases: those flows depend on each other and
-would become slower and lose simple atomic updates. The compound indexes declared by the backend
-provide the main speed improvement for those collections.
-
-## Run Backend
+### 1 · Backend
 
 ```bash
 cd backend
-cp .env.example .env
 npm install
-npm start
+cp .env.example .env      # fill in MONGO_URI, JWT_SECRET, Firebase service account
+npm run dev               # http://localhost:4000
 ```
 
-Backend runs on `http://localhost:4000`.
-
-## Run Frontend
+### 2 · Frontend
 
 ```bash
 cd frontend
 npm install
-npm start
+npm start                 # http://localhost:4200
 ```
 
-Frontend runs on `http://localhost:4200`.
+### 3 · Optional live GPS + chat store
 
-Run the private admin build separately:
+By default, location and chat data live in the primary MongoDB. Point `WORKER_LOCATION_MONGO_URI` at a second database (or configure Cloudflare D1) if you want the high-write location stream isolated.
+
+### Build
 
 ```bash
-cd frontend
-npm run start:admin
+cd frontend && npm run build
 ```
 
-Admin runs on `http://localhost:4300`.
+<div align="center">
+  <img src="./assets/divider.svg" alt="" width="100%">
+</div>
 
-Run the worker build separately:
+## ⚙️ Configuration
 
-```bash
-cd frontend
-npm run start:worker
+Backend environment (see `backend/.env.example`):
+
+| Key | Purpose |
+|:--|:--|
+| `MONGO_URI` | Primary database connection |
+| `JWT_SECRET` | Signs API tokens |
+| `SERVICE_MODE` | Which portal this deployment serves (`public` / `worker` / `admin`) |
+| `PUBLIC_FRONTEND_URL` | Allowed origin for the citizen portal |
+| `WORKER_FRONTEND_URL` | Allowed origin for the worker console |
+| `ADMIN_FRONTEND_URL` | Allowed origin for the admin console |
+| `ADMIN_SESSION_TTL_MINUTES` | Admin session lifetime |
+| `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | First admin bootstrap — set these yourself, never commit them |
+| `WORKER_LOCATION_MONGO_URI` | Optional auxiliary store for GPS streaming |
+
+> [!IMPORTANT]
+> `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` exist only to create the first account. Change the password immediately after first login, and keep the real values out of version control.
+
+<div align="center">
+  <img src="./assets/divider.svg" alt="" width="100%">
+</div>
+
+## 🔌 API reference
+
+Mounted under `/api`:
+
+| Module | Routes |
+|:--|:--|
+| `auth.js` | Register, login, Firebase bridge, session refresh, password change |
+| `tickets.js` | Create, list, assign, accept, progress, complete (OTP), rate, chat |
+| `accounts.js` | Profile, settings, worker duty state |
+| `notifications.js` | List, mark read, broadcast |
+| `admin.js` | Users, workers, fleet map, activity, PDF registers, hire requests |
+| `leaves.js` | Worker leave requests and approvals |
+
+<div align="center">
+  <img src="./assets/divider.svg" alt="" width="100%">
+</div>
+
+## 🗄️ Data model
+
+```mermaid
+erDiagram
+    USER ||--o{ TICKET : creates
+    WORKER ||--o{ TICKET : handles
+    TICKET ||--o{ MESSAGE : contains
+    TICKET ||--o{ RATING : receives
+    USER ||--o{ NOTIFICATION : gets
+    WORKER ||--o{ LEAVE : requests
+    WORKER ||--o{ LOCATION : streams
+
+    TICKET {
+      string status
+      string priority
+      geo location
+      string afterPhoto
+    }
+    WORKER {
+      string dutyState
+      geo lastLocation
+      bool online
+    }
 ```
 
-Worker Console runs on `http://localhost:4400`.
+<div align="center">
+  <img src="./assets/divider.svg" alt="" width="100%">
+</div>
 
-Login routes:
+## ☁️ Deployment
 
-- User: `http://localhost:4200/login`
-- Worker: `http://localhost:4400/worker-console`
-- Admin: `http://localhost:4300/admin-console`
+`render.yaml` describes the whole topology:
 
-## Build Frontend
+- `smartwaste-backend` — public API
+- `smartwaste-admin-backend` — admin-scoped API with its own origin
+- `smartwasteportal` — the Angular portal, with a strict Content-Security-Policy, `Referrer-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Permissions-Policy` and cache rules
 
-```bash
-cd frontend
-npm run build
-npm run build:admin
-npm run build:worker
-```
+Deploy both services from the same repository, then set each `*_FRONTEND_URL` so CORS and cookies line up with the real origins.
 
-## API Quick Check
+<div align="center">
+  <img src="./assets/divider.svg" alt="" width="100%">
+</div>
 
-```bash
-curl http://localhost:4000/api/health
-```
+## 🔐 Security
 
-Expected response includes:
+- **Split auth.** Citizens use Firebase tokens bridged to a backend JWT; admins use a short-lived HttpOnly cookie backed by a DB session with CSRF protection.
+- **Origin pinning.** Separate `PUBLIC_` / `WORKER_` / `ADMIN_FRONTEND_URL` values mean a portal cannot call another portal's API surface.
+- **Least privilege on reads.** A citizen can only follow the route of *their own* ticket, and only sees worker contact details scoped to that request.
+- **Proof before closure.** OTP plus after-photo.
+- **Upload limits.** Server-side type and size checks before anything reaches disk or object storage.
+- **Rate limiting and Helmet** on the Express layer.
 
-```json
-{
-  "status": "ok"
-}
-```
+<div align="center">
+  <img src="./assets/divider.svg" alt="" width="100%">
+</div>
 
-Database readiness is available separately at `http://localhost:4000/api/ready` and returns
-`503` while MongoDB is disconnected.
+## ⚠️ Limitations
 
-## Creating Accounts
+- **Three deployments, one codebase.** Running separate worker and admin origins is deliberate isolation, but it triples the deploy surface.
+- **GPS is self-reported.** Worker location comes from the device; treat it as operational signal, not proof.
+- **Firebase dependency.** Citizen auth requires a configured Firebase project; the portal will not authenticate without it.
+- **MongoDB single cluster.** The optional auxiliary store isolates the high-write location stream, but the core data still depends on one cluster.
 
-- Citizens create their own accounts from the public **Create resident account** form.
-- Workers are created by an administrator from **Admin Console → Accounts**.
-- There is no default admin password. Set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` for one
-  startup to create an admin, then remove `SEED_ADMIN_PASSWORD` from the environment. Existing data
-  is not overwritten.
+<br>
 
-The admin deployment must be placed behind Cloudflare Access, Tailscale, a VPN, or another
-identity-aware proxy. A separate Render URL alone is still public.
-
-The reference deployment uses `smartwaste.dpdns.org`: `admin.smartwaste.dpdns.org` serves the
-console and proxies `/api/*` to the admin backend on the same authenticated hostname.
-`admin-api.smartwaste.dpdns.org` remains available for diagnostics. Both are proxied by Cloudflare
-and fronted by `cloudflare/admin-gate`, a Worker that requires HTTP Basic auth before forwarding. The
-backend therefore runs with `REQUIRE_CF_ACCESS=false`; its own session auth and login throttle stay
-in force behind the gate. If Cloudflare Access becomes available (it needs a payment method on the
-free plan), deploy the Access application instead, set `REQUIRE_CF_ACCESS=true`, and add
-`CF_ACCESS_TEAM_DOMAIN` / `CF_ACCESS_AUD`.
-
-## Private Admin Deployment
-
-1. Deploy `smartwaste-admin-backend` and `smartwaste-admin` from `render.yaml`.
-2. Point the admin app's `API_BASE_URL` to `https://admin.example.com/api`, and set the backend's
-   `ADMIN_FRONTEND_URL` to the exact admin-app origin.
-3. Give public and admin backends the same database, D1, Firebase Admin, and storage settings. Their
-   `SERVICE_MODE` values are pinned to `public` and `admin` in `render.yaml`.
-4. Set `SEED_ADMIN_EMAIL` and a unique `SEED_ADMIN_PASSWORD` on the admin backend for its first
-   startup.
-5. Confirm the admin account exists, then remove `SEED_ADMIN_PASSWORD` from Render.
-6. Gate the admin hostnames at the edge. Both are proxied records in Cloudflare; deploy the Worker
-   with `cd cloudflare/admin-gate && npx wrangler deploy`, then set its secrets with
-   `npx wrangler secret put BASIC_PASS` and `npx wrangler secret put EDGE_SECRET` (use
-   `openssl rand -base64 32`). The Worker routes must match the custom domains, and it strips the
-   Basic credential before forwarding to Render.
-   To make the Render origin unusable directly, also set `ADMIN_EDGE_SECRET_HASH` on the admin
-   backend to the SHA-256 hex of the same `EDGE_SECRET` value. The backend then returns 404 for any
-   request that did not come through the Worker (`/api/health` stays open for health checks).
-   To use Cloudflare Access instead, create one Access application for both hostnames with MFA,
-   set the backend's `REQUIRE_CF_ACCESS=true`, `CF_ACCESS_TEAM_DOMAIN`, and `CF_ACCESS_AUD`, remove
-   the Worker routes, and remove `ADMIN_EDGE_SECRET_HASH`. The backend verifies Cloudflare's signed
-   assertion, so its direct Render origin cannot bypass Access.
-
-Using `app.example.com`, `api.example.com`, and `admin.example.com` under one parent domain avoids
-third-party-cookie restrictions. Replace the `dpdns.org` hostnames in
-`cloudflare/admin-gate/wrangler.toml`, the admin backend's `ADMIN_FRONTEND_URL`, and the admin
-service's `API_BASE_URL` + Content Security Policy together. If the admin-backend hostname changes,
-also update the admin service's Content Security Policy in `render.yaml`.
-
-MongoDB creates the `admin_sessions` collection and its expiry index automatically. The migration
-also creates `ticket_messages`, `reviews`, and `worker_locations` automatically. Existing ticket and user documents need
-no manual MongoDB edits: Mongoose supplies defaults, assigned legacy tickets are moved into the
-tracked lifecycle, and active legacy tickets receive a completion code on public-backend startup.
-Existing admin bearer tokens are rejected after deployment; the public backend has no admin-login
-endpoint, and the admin backend accepts no public or worker bearer tokens.
-
-Worker live location is stored only as the latest GPS point in `worker_locations`. It is visible
-to the assigned requester and worker while a ticket is accepted or in progress. Administrators can
-view online workers' latest shared location in the fleet map. Each captured GPS fix
-expires automatically after two minutes. Workers must explicitly go online and grant browser
-location permission; no location history is retained.
-
-Citizen report details poll the privacy-scoped tracking endpoint every three seconds while open.
-New reports store destination coordinates only when the citizen selects an address suggestion.
-That enables route distance and one server-side **Worker Is Nearby** notification when the assigned
-worker comes within 500 metres. Photon is a fair-use public OpenStreetMap search service; address
-entry remains usable when suggestions are unavailable. For high-volume production traffic, replace
-the public Photon endpoint with a self-hosted or contracted geocoder.
-
-Assigned requesters can see the worker ID, name, and mobile number and can start a `tel:` call.
-Other users still receive only the existing public worker profile. Completion requires the private
-six-digit OTP and an after-photo; the citizen detail view then shows the proof and live status
-history. Citizen **FAQ** and **Terms & conditions** pages are linked in the portal navigation.
-
-## Admin accounts, activity, and reports
-
-Use **Admin Console → Users** and **Workers** to create, view, edit, or delete accounts.
-Worker creation accepts an optional unique numeric worker ID, name, email, phone, address,
-gender, password, and password confirmation. An ID is generated when left blank. Account IDs
-cannot be changed after creation. Password changes invalidate existing sessions.
-
-**Account activity** records user and worker logins/logouts, worker online/offline transitions,
-and ticket creation, acceptance, start, completion, and cancellation from this update onward.
-Filter by role, account ID, event, and date; open an event to view its captured ticket and
-participant details. Passwords, authentication tokens, and completion OTPs are excluded.
-Earlier events cannot be reconstructed automatically. Activity records remain after account deletion.
-
-**PDF reports** downloads a user or worker account register with the corporation seal, report ID,
-issuer, page numbers, contact details, and completed/open ticket totals. Optional dates filter
-account registration dates; ticket totals cover the selected accounts' complete history.
-
-**Live worker map** refreshes every three seconds and hides offline or expired GPS fixes.
-The map uses the keyless Google Maps embed for the selected worker, so it needs no Maps JavaScript
-API key, `unsafe-eval`, or blob scripts. The worker list shows every worker's online and
-location-sharing state; selecting one moves the map pin.
-
-Each static deployment sets `API_WAKE_URL` to its backend's direct `/api/ready` endpoint. If Render's free tier is asleep and the edge proxy receives a
-`hibernate-rate-limited` response, the browser wakes the backend directly and retries the original
-request once. Keep that hostname in the admin Content Security Policy's `connect-src` list.
-
-Passwords created through signup or admin account management require at least 8 characters, one
-uppercase letter, and one special character.
-
-## Worker Portal Deployment
-
-Workers cannot sign up from the public portal. An administrator creates worker accounts in
-**Admin Console → Workers**, and workers sign in only at `https://worker.smartwaste.dpdns.org`.
-The Worker Console is a separate Angular deployment but reuses the public API. Set the public
-backend's `WORKER_FRONTEND_URL=https://worker.smartwaste.dpdns.org` so browser requests from the
-worker origin pass CORS. The public frontend deliberately has no worker-login route or link.
-
-Render's card-free account tier permits only two custom domains, already used by the admin app and
-API. The worker hostname therefore uses the free `cloudflare/worker-portal` proxy: create a proxied
-`worker` CNAME pointing to `smartwaste-worker.onrender.com`, then deploy it with
-`cd cloudflare/worker-portal && npx wrangler deploy`. This proxy has no edge password; each worker
-authenticates with the account created for them by an administrator.
+<div align="center">
+  <img src="./assets/divider.svg" alt="" width="100%">
+  <sub>Citizen · Worker · Admin — one system, three doors.</sub>
+</div>
