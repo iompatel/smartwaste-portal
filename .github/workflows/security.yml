@@ -13,11 +13,25 @@ jobs:
   strix-pr-review:
     runs-on: ubuntu-latest
     steps:
+      - name: Check Strix configuration
+        id: config
+        env:
+          STRIX_API_TOKEN: ${{ secrets.STRIX_API_TOKEN }}
+          STRIX_INSTALLATION_ID: ${{ vars.STRIX_INSTALLATION_ID }}
+        run: |
+          if [ -z "${STRIX_API_TOKEN}" ] || [ -z "${STRIX_INSTALLATION_ID}" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "STRIX_API_TOKEN / STRIX_INSTALLATION_ID not configured - skipping Strix scan."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Install Strix CLI
+        if: steps.config.outputs.configured == 'true'
         run: curl -sSL https://strix.ai/install | bash
 
       - name: Strix PR review (managed platform)
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && steps.config.outputs.configured == 'true'
         env:
           STRIX_API_TOKEN: ${{ secrets.STRIX_API_TOKEN }}
         run: |
@@ -29,7 +43,7 @@ jobs:
             --json
 
       - name: Upload SARIF to GitHub Code Scanning
-        if: always()
+        if: always() && steps.config.outputs.configured == 'true'
         uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: strix_runs
